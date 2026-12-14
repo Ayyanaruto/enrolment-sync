@@ -1,19 +1,22 @@
 import { Alert, Button, FileInput, Stack, Title } from '@mantine/core'
-import { useMutation } from '@tanstack/react-query'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { useNavigate } from '@tanstack/react-router'
 import { useState } from 'react'
 import { ApiError } from '../api/client'
 import { uploadImport } from '../api/imports'
-import type { ImportSummary } from '../api/types'
 
-interface UploadScreenProps {
-  onUploaded: (summary: ImportSummary) => void
-}
-
-export function UploadScreen({ onUploaded }: UploadScreenProps) {
+export function UploadScreen() {
   const [file, setFile] = useState<File | null>(null)
+  const navigate = useNavigate()
+  const queryClient = useQueryClient()
+
   const mutation = useMutation({
     mutationFn: uploadImport,
-    onSuccess: onUploaded,
+    onSuccess: (summary) => {
+      // Seed the cache so the import page renders immediately instead of refetching.
+      queryClient.setQueryData(['import-summary', summary.id], summary)
+      navigate({ to: '/imports/$id', params: { id: summary.id } })
+    },
   })
 
   return (

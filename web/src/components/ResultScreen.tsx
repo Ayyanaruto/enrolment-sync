@@ -1,35 +1,16 @@
-import { Alert, Anchor, Loader, Stack, Title } from '@mantine/core'
-import { useQuery } from '@tanstack/react-query'
-import { ApiError } from '../api/client'
-import { getImportSummary, rejectsCsvUrl } from '../api/imports'
+import { Alert, Anchor, Button, Stack, Title } from '@mantine/core'
+import { useNavigate } from '@tanstack/react-router'
+import { rejectsCsvUrl } from '../api/imports'
+import type { ImportSummary } from '../api/types'
 import { CountsSummary } from './CountsSummary'
 
 interface ResultScreenProps {
-  importId: string
+  summary: ImportSummary
   alreadyApplied: boolean
 }
 
-export function ResultScreen({ importId, alreadyApplied }: ResultScreenProps) {
-  const summaryQuery = useQuery({
-    queryKey: ['import-summary', importId],
-    queryFn: () => getImportSummary(importId),
-  })
-
-  if (summaryQuery.isPending) {
-    return <Loader m="xl" />
-  }
-
-  if (summaryQuery.isError) {
-    return (
-      <Alert color="red" title="Could not load this import" m="xl">
-        {summaryQuery.error instanceof ApiError
-          ? summaryQuery.error.message
-          : 'Something went wrong. Please try again.'}
-      </Alert>
-    )
-  }
-
-  const summary = summaryQuery.data
+export function ResultScreen({ summary, alreadyApplied }: ResultScreenProps) {
+  const navigate = useNavigate()
 
   return (
     <Stack p="md" gap="md">
@@ -44,7 +25,11 @@ export function ResultScreen({ importId, alreadyApplied }: ResultScreenProps) {
       )}
 
       <CountsSummary summary={summary} />
-      <Anchor href={rejectsCsvUrl(importId)}>Download rejects.csv</Anchor>
+      <Anchor href={rejectsCsvUrl(summary.id)}>Download rejects.csv</Anchor>
+
+      <Button variant="light" onClick={() => navigate({ to: '/' })}>
+        Import another file
+      </Button>
     </Stack>
   )
 }

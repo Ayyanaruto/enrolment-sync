@@ -1,9 +1,9 @@
-import { Alert, Anchor, Badge, Button, Group, Loader, Select, Stack, Table, Title } from '@mantine/core'
-import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { Alert, Anchor, Badge, Button, Group, Select, Stack, Table, Title } from '@mantine/core'
+import { useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { ApiError } from '../api/client'
-import { applyImport, getImportRows, getImportSummary, rejectsCsvUrl } from '../api/imports'
-import type { Action, Reason } from '../api/types'
+import { applyImport, getImportRows, rejectsCsvUrl } from '../api/imports'
+import type { Action, ImportSummary, Reason } from '../api/types'
 import { CountsSummary } from './CountsSummary'
 import { ACTION_COLORS, ACTION_LABELS, ACTIONS, REASON_LABELS, REASONS } from './labels'
 import { RowDetail } from './RowDetail'
@@ -21,34 +21,30 @@ const REASON_OPTIONS = [
 ]
 
 interface PreviewScreenProps {
-  importId: string
-  onApplied: (alreadyApplied: boolean) => void
+  summary: ImportSummary
+  /** Apply came back 409 — someone else already applied it. */
+  onApplyConflict: () => void
 }
 
-export function PreviewScreen({ importId, onApplied }: PreviewScreenProps) {
+export function PreviewScreen({ summary, onApplyConflict }: PreviewScreenProps) {
+  const importId = summary.id
   const [actionFilter, setActionFilter] = useState<Action | ''>('')
   const [reasonFilter, setReasonFilter] = useState<Reason | ''>('')
   const action = actionFilter || undefined
   const reason = reasonFilter || undefined
   const queryClient = useQueryClient()
 
-  const summaryQuery = useQuery({
-    queryKey: ['import-summary', importId],
-    queryFn: () => getImportSummary(importId),
-  })
-
   const applyMutation = useMutation({
     mutationFn: () => applyImport(importId),
     onSuccess: (data) => {
       queryClient.setQueryData(['import-summary', importId], data)
-      onApplied(false)
     },
     onError: (error) => {
       // 409 means someone else (or another tab) already applied it — that's not
       // a failure the user needs to retry, so show the result with an explanation.
       if (error instanceof ApiError && error.status === 409) {
+        onApplyConflict()
         queryClient.invalidateQueries({ queryKey: ['import-summary', importId] })
-        onApplied(true)
       }
     },
   })
@@ -61,21 +57,6 @@ export function PreviewScreen({ importId, onApplied }: PreviewScreenProps) {
     getNextPageParam: (lastPage) => lastPage.next_after ?? undefined,
   })
 
-  if (summaryQuery.isPending) {
-    return <Loader m="xl" />
-  }
-
-  if (summaryQuery.isError) {
-    return (
-      <Alert color="red" title="Could not load this import" m="xl">
-        {summaryQuery.error instanceof ApiError
-          ? summaryQuery.error.message
-          : 'Something went wrong. Please try again.'}
-      </Alert>
-    )
-  }
-
-  const summary = summaryQuery.data
   // next_after is a monotonic cursor per filter set, so pages never overlap — no dedup needed.
   const rows = rowsQuery.data?.pages.flatMap((page) => page.rows) ?? []
 
