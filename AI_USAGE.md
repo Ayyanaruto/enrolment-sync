@@ -17,8 +17,10 @@ I made the final decisions, including letting Postgres find duplicates with SQL 
 leaving rows that are not in the file untouched.
 
 ### Writing code and tests
-I used AI extensively throughout the development process to assist with writing the PHP code and tests, working through each step iteratively. AI helped generate suggestions, explanations, and code, which I reviewed and refined.
-However, I personally wrote most of the core implementation, including the CSV reader, normaliser, validator, classifier SQL, apply logic, and HTTP API.
+
+I used AI extensively throughout the development process as a coding assistant. We worked iteratively, with AI helping generate code, suggestions, and explanations, which I reviewed, refined, and validated at each step.
+I took primary ownership of the implementation. I personally wrote most of the core PHP components, including the CSV reader, normaliser, validator, classifier SQL, apply logic, and HTTP API.
+For the frontend, I used AI to generate the TypeScript and React code. Although AI wrote the frontend code, I maintained ownership of the implementation by reviewing and understanding the generated code, validating its behaviour, and ensuring it met the requirements. My understanding of TypeScript and React allowed me to do this effectively.
 I ran the tests on my machine after each step, verified the changes, and committed the work in small, incremental steps.
 
 ### Finding edge cases
