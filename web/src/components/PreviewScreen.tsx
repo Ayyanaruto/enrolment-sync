@@ -1,8 +1,8 @@
-import { Alert, Badge, Button, Group, Loader, Select, Stack, Table, Title } from '@mantine/core'
-import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
+import { Alert, Anchor, Badge, Button, Group, Loader, Select, Stack, Table, Title } from '@mantine/core'
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { ApiError } from '../api/client'
-import { getImportRows, getImportSummary } from '../api/imports'
+import { applyImport, getImportRows, getImportSummary, rejectsCsvUrl } from '../api/imports'
 import type { Action, Reason } from '../api/types'
 import { CountsSummary } from './CountsSummary'
 import { ACTION_COLORS, ACTION_LABELS, ACTIONS, REASON_LABELS, REASONS } from './labels'
@@ -22,17 +22,35 @@ const REASON_OPTIONS = [
 
 interface PreviewScreenProps {
   importId: string
+  onApplied: (alreadyApplied: boolean) => void
 }
 
-export function PreviewScreen({ importId }: PreviewScreenProps) {
+export function PreviewScreen({ importId, onApplied }: PreviewScreenProps) {
   const [actionFilter, setActionFilter] = useState<Action | ''>('')
   const [reasonFilter, setReasonFilter] = useState<Reason | ''>('')
   const action = actionFilter || undefined
   const reason = reasonFilter || undefined
+  const queryClient = useQueryClient()
 
   const summaryQuery = useQuery({
     queryKey: ['import-summary', importId],
     queryFn: () => getImportSummary(importId),
+  })
+
+  const applyMutation = useMutation({
+    mutationFn: () => applyImport(importId),
+    onSuccess: (data) => {
+      queryClient.setQueryData(['import-summary', importId], data)
+      onApplied(false)
+    },
+    onError: (error) => {
+      // 409 means someone else (or another tab) already applied it — that's not
+      // a failure the user needs to retry, so show the result with an explanation.
+      if (error instanceof ApiError && error.status === 409) {
+        queryClient.invalidateQueries({ queryKey: ['import-summary', importId] })
+        onApplied(true)
+      }
+    },
   })
 
   const rowsQuery = useInfiniteQuery({
@@ -131,6 +149,21 @@ export function PreviewScreen({ importId }: PreviewScreenProps) {
           Load more
         </Button>
       )}
+
+      {applyMutation.isError && !(applyMutation.error instanceof ApiError && applyMutation.error.status === 409) && (
+        <Alert color="red" title="Apply failed">
+          {applyMutation.error instanceof ApiError
+            ? applyMutation.error.message
+            : 'Something went wrong. Please try again.'}
+        </Alert>
+      )}
+
+      <Group>
+        <Button onClick={() => applyMutation.mutate()} loading={applyMutation.isPending}>
+          Apply
+        </Button>
+        <Anchor href={rejectsCsvUrl(importId)}>Download rejects.csv</Anchor>
+      </Group>
     </Stack>
   )
 }
