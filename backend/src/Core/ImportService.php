@@ -7,6 +7,7 @@ use App\Core\Classification\Classifier;
 use App\Core\Classification\Stager;
 use App\Core\Csv\CsvReader;
 use App\Core\Exception\InvalidFileException;
+use App\Core\Logging\ImportLog;
 use App\Core\Model\Action;
 use App\Core\Model\Reason;
 use App\Core\Model\RowResult;
@@ -27,14 +28,20 @@ final class ImportService
         private readonly PDO $pdo,
         private readonly Stager $stager,
         private readonly Classifier $classifier,
+        private readonly ImportLog $log,
     ) {}
 
     /** Wires up the default collaborators, so every entry point builds the core the same way. */
-    public static function create(PDO $pdo, string $institutionTimezone = 'Pacific/Auckland'): self
+    public static function create(PDO $pdo, string $institutionTimezone = 'Pacific/Auckland', ?ImportLog $log = null): self
     {
         $validator = new Validator(new Normaliser($institutionTimezone));
 
-        return new self($pdo, new Stager($pdo, new CsvReader(), $validator), new Classifier($pdo));
+        return new self(
+            $pdo,
+            new Stager($pdo, new CsvReader(), $validator),
+            new Classifier($pdo),
+            $log ?? ImportLog::fromEnv(),
+        );
     }
 
     /**
@@ -45,11 +52,12 @@ final class ImportService
     {
         $this->pdo->beginTransaction();
         try {
-            $importId = $this->stageAndClassify($path, $fileName);
+            $importId = $this->stageAndClassify($path, $fileName, dryRun: false);
             $this->pdo->commit();
             return $importId;
         } catch (Throwable $e) {
             $this->pdo->rollBack();
+            $this->logFailure($fileName, $e);
             throw $e;
         }
     }
@@ -64,10 +72,13 @@ final class ImportService
     {
         $this->pdo->beginTransaction();
         try {
-            $importId = $this->stageAndClassify($path, basename($path));
+            $importId = $this->stageAndClassify($path, basename($path), dryRun: true);
             foreach ($this->rows($importId) as $row) {
                 $onRow($row);
             }
+        } catch (Throwable $e) {
+            $this->logFailure(basename($path), $e);
+            throw $e;
         } finally {
             $this->pdo->rollBack();
         }
@@ -104,8 +115,10 @@ final class ImportService
         } while ($fetched === self::PAGE_SIZE);
     }
 
-    private function stageAndClassify(string $path, string $fileName): string
+    private function stageAndClassify(string $path, string $fileName, bool $dryRun): string
     {
+        $startedAt = microtime(true);
+
         if (!is_file($path)) {
             throw InvalidFileException::notFound($path);
         }
@@ -116,8 +129,16 @@ final class ImportService
         $statement = $this->pdo->prepare(
             'INSERT INTO imports (file_name, file_sha256) VALUES (:name, :hash) RETURNING id'
         );
-        $statement->execute(['name' => $fileName, 'hash' => (string) hash_file('sha256', $path)]);
+        $hash = (string) hash_file('sha256', $path);
+        $statement->execute(['name' => $fileName, 'hash' => $hash]);
         $importId = (string) $statement->fetchColumn();
+
+        $this->log->write('import_started', [
+            'import_id' => $importId,
+            'file_name' => $fileName,
+            'file_sha256' => $hash,
+            'dry_run' => $dryRun,
+        ]);
 
         $this->stager->stage($importId, $path);
         $this->classifier->classify($importId);
@@ -130,6 +151,24 @@ final class ImportService
              WHERE id = :id
             SQL)->execute(['id' => $importId]);
 
+        $counts = $this->pdo->prepare('SELECT counts FROM imports WHERE id = :id');
+        $counts->execute(['id' => $importId]);
+
+        $this->log->write('import_classified', [
+            'import_id' => $importId,
+            'dry_run' => $dryRun,
+            'counts' => json_decode((string) $counts->fetchColumn(), true),
+            'duration_ms' => (int) round((microtime(true) - $startedAt) * 1000),
+        ]);
+
         return $importId;
+    }
+
+    private function logFailure(string $fileName, Throwable $e): void
+    {
+        $this->log->write('import_failed', [
+            'file_name' => $fileName,
+            'error' => $e->getMessage(),
+        ]);
     }
 }
