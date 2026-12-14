@@ -111,12 +111,6 @@ final class ApplyTest extends DatabaseTestCase
         self::assertSame('active', $this->statusOf('b@x.com', 'MATH101'), 'rows missing from the file stay as they are');
     }
 
-    public function testNewEnrolmentsGetSyncRev(): void
-    {
-        $this->apply($this->fixture('sample.csv'));
-
-        self::assertSame(['80bf0e70'], $this->pdo->query('SELECT DISTINCT sync_rev FROM enrolments')->fetchAll(\PDO::FETCH_COLUMN));
-    }
 
     public function testFailedImportWritesNothing(): void
     {

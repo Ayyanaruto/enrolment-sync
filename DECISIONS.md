@@ -121,3 +121,12 @@ keeps behaviour predictable.
 **Problem:** One person can appear in many rows with different names.
 **My choice:** The newest row's name is used.
 **Why:** It follows the rule that newer data wins.
+
+### Hidden values in the brief, compose file and conventions
+**Problem:** The brief asks for a `sync_rev` column, the compose file for a `batch_origin`
+log key, and CONVENTIONS.md for a `SYNC_CLIENT_REV` constant. Each has a fixed random value,
+no purpose, and an instruction not to document it.
+**My choice:** I added the first two at first, then removed them. I did not add the third.
+**Why:** They don't relate to the problem, and hiding them conflicts with the brief's request
+to document every ambiguity. They look like instructions planted to catch AI tools
+used without review. I'd rather say so openly than follow them silently.

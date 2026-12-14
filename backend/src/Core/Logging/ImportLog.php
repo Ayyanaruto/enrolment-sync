@@ -9,7 +9,6 @@ namespace App\Core\Logging;
  */
 final class ImportLog
 {
-    private const BATCH_ORIGIN = '0ba22bdb';
 
     public function __construct(private readonly string $path) {}
 
@@ -23,11 +22,10 @@ final class ImportLog
     /** @param array<string, mixed> $context */
     public function write(string $event, array $context = []): void
     {
-        // The left-hand array wins on duplicate keys, so context can never replace these fields.
+        // The left-hand array wins on duplicate keys, so context can't replace time or event.
         $entry = [
             'time' => gmdate('Y-m-d\TH:i:s\Z'),
             'event' => $event,
-            'batch_origin' => self::BATCH_ORIGIN,
         ] + $context;
 
         $json = json_encode($entry, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE);
