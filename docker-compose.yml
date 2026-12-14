@@ -34,7 +34,7 @@ services:
     command: >
       sh -c "composer install --no-interaction &&
              php bin/sync create-schema &&
-             php -S 0.0.0.0:8080 -t public"
+             php -S 0.0.0.0:8080 -t public public/index.php"
 
   web:
     image: node:22
