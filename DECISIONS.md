@@ -62,3 +62,40 @@ so 02:30 happens twice.
 **My choice:** I use the second one (standard time). A test checks this.
 **Why:** There's no way to know which was meant. Picking one and testing it
 keeps behaviour predictable.
+
+## Classifier and dry run
+
+### Comparing duplicates
+**Problem:** With 3+ repeats, which "earlier row" do we compare to?
+**My choice:** Always the first row.
+**Why:** The first row is the one that's kept.
+
+### Later duplicate with newer data
+**Problem:** The brief says "first wins", but also "don't keep older data".
+**My choice:** The first row wins. The later one is `duplicate_in_file`.
+**Why:** The brief says this directly for duplicates in a file.
+
+### Role conflict plus duplicates
+**Problem:** Same person and course as student, student, teacher.
+**My choice:** All three rows are `conflict`.
+**Why:** We can't know which role is right.
+
+### Same timestamp, different data
+**Problem:** File and database have the same `source_updated_at` but different values.
+**My choice:** It's an `update`.
+**Why:** Only older data is blocked. Same time isn't older.
+
+### Name changes
+**Problem:** One person can be in many courses with different names.
+**My choice:** A name only changes if the row isn't older than the saved person.
+**Why:** Old data shouldn't overwrite a newer name.
+
+### Dry run
+**Problem:** A dry run must not change the database.
+**My choice:** Do everything in a transaction, then undo it.
+**Why:** Same code as a real import, and nothing is left behind.
+
+### Large files
+**Problem:** 200,000 rows must fit in 128 MB.
+**My choice:** Read one row at a time and let Postgres find duplicates.
+**Why:** PHP memory stays tiny (about 4 MB in testing).

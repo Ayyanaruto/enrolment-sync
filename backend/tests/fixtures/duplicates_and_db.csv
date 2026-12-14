@@ -1,0 +1,11 @@
+email,first_name,last_name,course_code,role,starts_at,ends_at,status,source_updated_at
+a@x.com,Ann,Lee,MATH101,student,2027-02-01T09:00:00,2027-06-30T17:00:00,active,2026-12-01T10:00:00
+a@x.com,Ann,Lee,MATH101,student,2027-02-01T09:00:00,2027-06-30T17:00:00,active,2026-12-05T10:00:00
+A@X.COM,Ann,Lee,MATH101,student,2027-02-01T09:00:00,2027-06-30T17:00:00,active,2026-11-01T10:00:00
+b@x.com,Bo,Kim,PHY1,teacher,2027-02-01T09:00:00,2027-06-30T17:00:00,active,2026-12-01T10:00:00
+b@x.com,Bo,Kim,PHY1,student,2027-02-01T09:00:00,2027-06-30T17:00:00,active,2026-12-01T10:00:00
+b@x.com,Bo,Kim,PHY1,student,2027-02-01T09:00:00,2027-06-30T17:00:00,active,2026-12-01T10:00:00
+c@x.com,Cy,Ng,ART1,student,2027-02-01T09:00:00,2027-06-30T17:00:00,active,2026-12-01T10:00:00
+d@x.com,Di,Ho,ART1,student,2027-02-01T09:00:00,2027-06-30T17:00:00,suspended,2026-12-01T10:00:00
+e@x.com,Ed,Wu,ART1,student,2027-02-01T09:00:00,2027-06-30T17:00:00,active,2026-12-01T10:00:00
+f@x.com,Fay,Li,ART1,student,2027-09-26T02:30:00,2027-06-30T17:00:00,active,2026-12-01T10:00:00
