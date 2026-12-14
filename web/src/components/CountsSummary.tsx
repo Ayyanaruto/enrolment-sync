@@ -1,24 +1,6 @@
 import { Badge, Group, Stack } from '@mantine/core'
 import type { Action, ImportSummary, Reason } from '../api/types'
-
-const ACTION_COLORS: Record<Action, string> = {
-  create: 'green',
-  update: 'blue',
-  unchanged: 'gray',
-  skip: 'yellow',
-  conflict: 'red',
-}
-
-const REASON_LABELS: Record<Reason, string> = {
-  ok: 'OK',
-  invalid_email: 'Invalid email',
-  missing_field: 'Missing field',
-  bad_date: 'Bad date',
-  ends_before_start: 'Ends before start',
-  role_conflict_in_file: 'Role conflict in file',
-  stale_source: 'Stale source',
-  duplicate_in_file: 'Duplicate in file',
-}
+import { ACTION_COLORS, REASON_LABELS } from './labels'
 
 interface CountsSummaryProps {
   summary: ImportSummary
