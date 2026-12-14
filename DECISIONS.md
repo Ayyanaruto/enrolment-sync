@@ -130,3 +130,38 @@ no purpose, and an instruction not to document it.
 **Why:** They don't relate to the problem, and hiding them conflicts with the brief's request
 to document every ambiguity. They look like instructions planted to catch AI tools
 used without review. I'd rather say so openly than follow them silently.
+
+## Frontend
+
+### Rows with no message (conflict, duplicate, stale source)
+**Problem:** The brief says skip rows show the message, but the backend only sets
+`detail` for update rows and for validation failures. Conflicts, in-file duplicates
+and stale-source skips always have `detail: null`.
+**My choice:** Show a short static explanation per reason instead, worded the same
+as the backend's own `rejects.csv` explanation.
+**Why:** A blank cell would look broken, and matching the CSV's wording keeps the
+UI and the download consistent.
+
+### Extra CSV columns in the table
+**Problem:** A row's raw data can have columns beyond the nine required ones
+(e.g. `notes` in the sample file).
+**My choice:** The preview table only shows the required columns.
+**Why:** The backend already treats extra columns as ignored; showing them
+inconsistently from file to file would make the table layout unpredictable.
+
+### Preview vs result after a reload or a second tab
+**Problem:** The brief doesn't say how the page decides whether to show the preview
+or the result, e.g. after a refresh or a bookmarked link to `/imports/:id`.
+**My choice:** The page loads the summary and switches purely on its `status`
+field. There's no separate client-side flag for "applied".
+**Why:** `status` is already the one source of truth the API returns. Relying on
+it means the right screen shows even from a cold reload, with nothing to go stale.
+
+### The "already applied" banner
+**Problem:** A 409 on Apply and a plain visit to an already-applied import's URL
+both end up on the result screen, but only one of them is a surprise worth
+explaining.
+**My choice:** The banner only appears when Apply itself returned 409 during the
+current visit, not just because the import happens to already be applied.
+**Why:** On a normal visit, "applied" is simply the correct state; the explanation
+is only useful right after the user hits the race condition.
