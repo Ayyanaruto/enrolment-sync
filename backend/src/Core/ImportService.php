@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace App\Core;
 
+use App\Core\Apply\Applier;
 use App\Core\Classification\Classifier;
 use App\Core\Classification\Stager;
 use App\Core\Csv\CsvReader;
@@ -24,10 +25,14 @@ final class ImportService
 {
     private const PAGE_SIZE = 5000;
 
+    /** Any fixed number works: every import asks Postgres for this same lock. */
+    private const IMPORT_LOCK_KEY = 7301_2027;
+
     public function __construct(
         private readonly PDO $pdo,
         private readonly Stager $stager,
         private readonly Classifier $classifier,
+        private readonly Applier $applier,
         private readonly ImportLog $log,
     ) {}
 
@@ -40,6 +45,7 @@ final class ImportService
             $pdo,
             new Stager($pdo, new CsvReader(), $validator),
             new Classifier($pdo),
+            new Applier($pdo),
             $log ?? ImportLog::fromEnv(),
         );
     }
@@ -82,6 +88,41 @@ final class ImportService
         } finally {
             $this->pdo->rollBack();
         }
+    }
+
+    /**
+     * Classifies and writes the file in one transaction.
+     *
+     * The lock makes concurrent imports wait for each other, and classification runs
+     * after the lock is taken, so it always compares against the latest data.
+     * If anything fails, nothing is written.
+     *
+     * @return string the import id, so results can be read with rows()
+     */
+    public function apply(string $path, string $fileName): string
+    {
+        $this->pdo->beginTransaction();
+        try {
+            $this->pdo->prepare('SELECT pg_advisory_xact_lock(:key)')->execute(['key' => self::IMPORT_LOCK_KEY]);
+
+            $importId = $this->stageAndClassify($path, $fileName, dryRun: false);
+            $this->applier->apply($importId);
+
+            $this->pdo->prepare("UPDATE imports SET status = 'applied', applied_at = now() WHERE id = :id")
+                ->execute(['id' => $importId]);
+
+            $this->pdo->commit();
+        } catch (Throwable $e) {
+            if ($this->pdo->inTransaction()) {
+                $this->pdo->rollBack();
+            }
+            $this->logFailure($fileName, $e);
+            throw $e;
+        }
+
+        $this->log->write('import_applied', ['import_id' => $importId, 'file_name' => $fileName]);
+
+        return $importId;
     }
 
     /**

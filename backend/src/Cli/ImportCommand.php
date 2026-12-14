@@ -52,18 +52,24 @@ final class ImportCommand extends Command
             return Command::INVALID;
         }
 
-        if ($input->getOption('dry-run') !== true) {
-            $errors->writeln('<error>Applying imports is not built yet. Use --dry-run for now.</error>');
-            return Command::FAILURE;
-        }
+        $dryRun = $input->getOption('dry-run') === true;
 
         try {
             $service = ($this->importService)();
 
+            // Both modes produce the same stream of RowResults; only where they come from differs.
+            $produce = $dryRun
+                ? fn (callable $onRow) => $service->dryRun($file, $onRow)
+                : function (callable $onRow) use ($service, $file): void {
+                    foreach ($service->rows($service->apply($file, basename($file))) as $row) {
+                        $onRow($row);
+                    }
+                };
+
             if ($format === 'json') {
-                $this->printJson($service, $file, $output);
+                $this->printJson($produce, $output);
             } else {
-                $this->printText($service, $file, $output);
+                $this->printText($produce, $output, $dryRun);
             }
         } catch (InvalidFileException $e) {
             $errors->writeln('<error>' . $e->getMessage() . '</error>');
@@ -80,12 +86,13 @@ final class ImportCommand extends Command
     }
 
     /** Streams {"rows":[...]} one row at a time, so 200k rows never sit in memory together. */
-    private function printJson(ImportService $service, string $file, OutputInterface $output): void
+    /** @param callable(callable(RowResult): void): void $produce */
+    private function printJson(callable $produce, OutputInterface $output): void
     {
         $first = true;
         $started = false;
 
-        $service->dryRun($file, function (RowResult $row) use ($output, &$first, &$started): void {
+        $produce(function (RowResult $row) use ($output, &$first, &$started): void {
             if (!$started) {
                 $output->write('{"rows":[', false, OutputInterface::OUTPUT_RAW);
                 $started = true;
@@ -104,12 +111,13 @@ final class ImportCommand extends Command
         $output->writeln(']}', OutputInterface::OUTPUT_RAW);
     }
 
-    private function printText(ImportService $service, string $file, OutputInterface $output): void
+    /** @param callable(callable(RowResult): void): void $produce */
+    private function printText(callable $produce, OutputInterface $output, bool $dryRun): void
     {
         /** @var array<string, int> $totals */
         $totals = [];
 
-        $service->dryRun($file, function (RowResult $row) use ($output, &$totals): void {
+        $produce(function (RowResult $row) use ($output, &$totals): void {
             $key = $row->action->value . ' / ' . $row->reason->value;
             $totals[$key] = ($totals[$key] ?? 0) + 1;
 
@@ -123,7 +131,9 @@ final class ImportCommand extends Command
         });
 
         $output->writeln('');
-        $output->writeln('<info>Summary (dry run, nothing was written)</info>');
+        $output->writeln($dryRun
+            ? '<info>Summary (dry run, nothing was written)</info>'
+            : '<info>Summary (import applied)</info>');
         ksort($totals);
         foreach ($totals as $key => $count) {
             $output->writeln(sprintf('  %-36s %d', $key, $count));

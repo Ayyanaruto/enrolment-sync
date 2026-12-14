@@ -99,3 +99,25 @@ keeps behaviour predictable.
 **Problem:** 200,000 rows must fit in 128 MB.
 **My choice:** Read one row at a time and let Postgres find duplicates.
 **Why:** PHP memory stays tiny (about 4 MB in testing).
+
+## Apply
+
+### Rows missing from the file
+**Problem:** The brief says the database must match the file, but also that stored data must not be touched.
+**My choice:** Apply only creates and updates. Enrolments not in the file are left alone.
+**Why:** Deleting data is risky, and a file from one system may not include everything.
+
+### Two imports at once
+**Problem:** Two imports running together must not corrupt data.
+**My choice:** Each import takes a Postgres lock, so the second waits for the first.
+**Why:** Simple and safe. The second import then sees the first one's changes.
+
+### Same data, newer timestamp
+**Problem:** The file has the same values but a newer `source_updated_at`.
+**My choice:** It shows as `unchanged`, but the newer timestamp is saved.
+**Why:** Otherwise an older file imported later could overwrite it.
+
+### A person in several courses
+**Problem:** One person can appear in many rows with different names.
+**My choice:** The newest row's name is used.
+**Why:** It follows the rule that newer data wins.
