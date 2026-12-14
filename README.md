@@ -164,7 +164,6 @@ All settings are environment variables. Defaults match `docker-compose.yml`.
 | `API_PORT` | `8080` | Docker port for the API |
 | `WEB_PORT` | `5173` | Docker port for the UI |
 | `API_URL` | `http://api:8080` | Where the UI's dev server sends `/api` requests |
-| `PHP_CLI_SERVER_WORKERS` | `4` | Parallel requests for the PHP server |
 
 ## Project structure
 
