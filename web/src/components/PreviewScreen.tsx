@@ -6,6 +6,7 @@ import { getImportRows, getImportSummary } from '../api/imports'
 import type { Action, Reason } from '../api/types'
 import { CountsSummary } from './CountsSummary'
 import { ACTION_COLORS, ACTION_LABELS, ACTIONS, REASON_LABELS, REASONS } from './labels'
+import { RowDetail } from './RowDetail'
 
 const ROWS_PER_PAGE = 100
 
@@ -99,6 +100,7 @@ export function PreviewScreen({ importId }: PreviewScreenProps) {
             <Table.Th>Role</Table.Th>
             <Table.Th>Action</Table.Th>
             <Table.Th>Reason</Table.Th>
+            <Table.Th>Detail</Table.Th>
           </Table.Tr>
         </Table.Thead>
         <Table.Tbody>
@@ -112,6 +114,9 @@ export function PreviewScreen({ importId }: PreviewScreenProps) {
                 <Badge color={ACTION_COLORS[row.action]}>{row.action}</Badge>
               </Table.Td>
               <Table.Td>{REASON_LABELS[row.reason]}</Table.Td>
+              <Table.Td>
+                <RowDetail row={row} />
+              </Table.Td>
             </Table.Tr>
           ))}
         </Table.Tbody>
