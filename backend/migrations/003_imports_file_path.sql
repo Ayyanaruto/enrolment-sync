@@ -1,0 +1,2 @@
+ALTER TABLE imports
+    ADD COLUMN IF NOT EXISTS file_path TEXT;

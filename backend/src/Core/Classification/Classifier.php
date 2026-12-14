@@ -20,6 +20,11 @@ final class Classifier
 
     public function classify(string $importId): void
     {
+        // Postgres picks query plans from table statistics. Rows just loaded in this transaction
+        // are not in those statistics yet, so without this it may think the table is tiny and
+        // choose a plan that compares every row with every other row.
+        $this->pdo->exec('ANALYZE import_rows');
+
         $this->markRoleConflicts($importId);
         $this->markDuplicates($importId);
         $this->compareWithDatabase($importId);
