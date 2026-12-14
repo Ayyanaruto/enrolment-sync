@@ -1,6 +1,6 @@
 # AI usage
 
-I used Claude (chat) for the backend plan to use Claude Code for the React UI.
+I used Claude (chat) to plan and build the backend, and Claude Code for the React UI.
 I reviewed every file before committing it and can explain each part.
 
 ## Where AI helped
@@ -12,16 +12,14 @@ are like iterators, and `readonly` classes are like structs. I asked it to expla
 until I understood them.
 
 ### Planning the design
-AI helped me plan the architecture: one shared import core used by the CLI and the API,
-I made the final decisions, including letting Postgres find duplicates with SQL so PHP memory stays small and
-leaving rows that are not in the file untouched.
+AI helped me plan the architecture: one shared import core used by the CLI and the API.
+I made the final decisions, including letting Postgres find duplicates with SQL so PHP memory stays small,
+and leaving rows that are not in the file untouched.
 
 ### Writing code and tests
 
-I used AI extensively throughout the development process as a coding assistant. We worked iteratively, with AI helping generate code, suggestions, and explanations, which I reviewed, refined, and validated at each step.
-I took primary ownership of the implementation. I personally wrote most of the core PHP components, including the CSV reader, normaliser, validator, classifier SQL, apply logic, and HTTP API.
-For the frontend, I used AI to generate the TypeScript and React code. Although AI wrote the frontend code, I maintained ownership of the implementation by reviewing and understanding the generated code, validating its behaviour, and ensuring it met the requirements. My understanding of TypeScript and React allowed me to do this effectively.
-I ran the tests on my machine after each step, verified the changes, and committed the work in small, incremental steps.
+I wrote the core PHP components myself — the CSV reader, normaliser, validator, classifier SQL, apply logic, and HTTP API — with AI as a coding assistant along the way.
+AI generated the frontend TypeScript and React code, which I reviewed, tested, and committed in small steps.
 
 ### Finding edge cases
 AI helped list messy-data cases to handle and test: BOMs, `;` separators, Windows encoding,
