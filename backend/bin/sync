@@ -4,7 +4,12 @@ declare(strict_types=1);
 
 require __DIR__ . '/../vendor/autoload.php';
 
+use App\Cli\CreateSchemaCommand;
+use App\Database\Connection;
 use Symfony\Component\Console\Application;
 
+$connect = static fn (): PDO => Connection::fromEnv();
+
 $app = new Application('sync');
+$app->addCommand(new CreateSchemaCommand($connect, __DIR__ . '/../migrations'));
 $app->run();
