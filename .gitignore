@@ -1,0 +1,41 @@
+# --- Composer ---
+/backend/vendor/
+composer.phar
+# composer.lock is committed (this is an application, not a library)
+
+# --- Environment / secrets ---
+.env
+.env.*
+!.env.example
+auth.json
+
+# --- PHPUnit ---
+.phpunit.result.cache
+.phpunit.cache/
+/backend/coverage/
+/backend/build/
+phpunit.xml
+!phpunit.xml.dist
+
+# --- PHPStan ---
+phpstan.neon
+!phpstan.neon.dist
+
+# --- PHP-CS-Fixer / tooling caches ---
+.php-cs-fixer.cache
+.php_cs.cache
+
+# --- Runtime output ---
+*.log
+/backend/var/
+
+# --- Editors / IDEs ---
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# --- OS ---
+.DS_Store
+Thumbs.db
